@@ -14,7 +14,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin123'
 // 允许的 CORS 来源（生产环境应限制为具体域名）
 const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS
   ? process.env.ALLOWED_ORIGINS.split(',')
-  : ['http://localhost:3010', 'http://127.0.0.1:3010']
+  : ['http://localhost:3010', 'http://127.0.0.1:3010', 'http://localhost:3008', 'http://127.0.0.1:3008', 'http://localhost:3009', 'http://127.0.0.1:3009']
 
 // 速率限制存储
 const rateLimitStore = new Map()
