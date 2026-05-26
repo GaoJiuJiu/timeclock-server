@@ -188,7 +188,7 @@ app.get('/api/settlements', (req, res) => {
   
   // 为每个结算添加记录详情
   const result = settlements.map(s => {
-    s.records = db.prepare('SELECT * FROM records WHERE settlementId = ? ORDER BY startTime').all(s.id)
+    s.records = db.db.prepare('SELECT * FROM records WHERE settlementId = ? ORDER BY startTime').all(s.id)
     return s
   })
   
@@ -215,7 +215,7 @@ app.post('/api/settlements', requireAuth, (req, res) => {
   }
   
   // 获取时间范围内的未结算记录
-  const records = db.prepare(`
+  const records = db.db.prepare(`
     SELECT * FROM records 
     WHERE workerId = ? AND startTime >= ? AND startTime <= ? AND settlementId IS NULL
     ORDER BY startTime

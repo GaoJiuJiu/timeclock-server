@@ -270,6 +270,8 @@ function deleteSettlement(id) {
 }
 
 module.exports = {
+  // 导出数据库实例，用于 prepare 查询
+  db,
   getWorkers, saveWorker, deleteWorker,
   getRecords, addRecord, updateRecord, deleteRecord,
   getContents, addContent, deleteContent,
