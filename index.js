@@ -158,6 +158,111 @@ app.put('/api/settings', requireAuth, (req, res) => {
   res.json({ success: true })
 })
 
+// ============ 结算相关 ============
+
+// 获取某工人的未结算记录（按日期分组）
+app.get('/api/settlements/unsettled/:workerId', (req, res) => {
+  const records = db.getUnsettledRecords(req.params.workerId)
+  
+  // 按日期分组
+  const grouped = {}
+  records.forEach(r => {
+    const date = new Date(r.startTime).toLocaleDateString('zh-CA') // YYYY-MM-DD
+    if (!grouped[date]) {
+      grouped[date] = { date, records: [], hours: 0 }
+    }
+    grouped[date].records.push(r)
+    const duration = r.endTime ? (r.endTime - r.startTime) / 3600000 : 0
+    grouped[date].hours += duration
+  })
+  
+  // 转为数组并按日期倒序
+  const result = Object.values(grouped).sort((a, b) => new Date(b.date) - new Date(a.date))
+  res.json(result)
+})
+
+// 获取结算历史
+app.get('/api/settlements', (req, res) => {
+  const { workerId } = req.query
+  const settlements = db.getSettlements(workerId || null)
+  
+  // 为每个结算添加记录详情
+  const result = settlements.map(s => {
+    s.records = db.prepare('SELECT * FROM records WHERE settlementId = ? ORDER BY startTime').all(s.id)
+    return s
+  })
+  
+  res.json(result)
+})
+
+// 获取单个结算详情
+app.get('/api/settlements/:id', (req, res) => {
+  const settlement = db.getSettlementById(req.params.id)
+  if (!settlement) {
+    return res.status(404).json({ error: '结算记录不存在' })
+  }
+  res.json(settlement)
+})
+
+// 创建结算
+app.post('/api/settlements', requireAuth, (req, res) => {
+  const { workerId, workerName, startDate, endDate, note } = req.body
+  
+  // 获取工人信息
+  const worker = db.getWorkers().find(w => w.id === workerId)
+  if (!worker) {
+    return res.status(400).json({ error: '工人不存在' })
+  }
+  
+  // 获取时间范围内的未结算记录
+  const records = db.prepare(`
+    SELECT * FROM records 
+    WHERE workerId = ? AND startTime >= ? AND startTime <= ? AND settlementId IS NULL
+    ORDER BY startTime
+  `).all(workerId, startDate, endDate)
+  
+  if (records.length === 0) {
+    return res.status(400).json({ error: '该时间范围内没有未结算的记录' })
+  }
+  
+  // 计算总工时和金额
+  let totalHours = 0
+  const days = new Set()
+  records.forEach(r => {
+    const duration = r.endTime ? (r.endTime - r.startTime) / 3600000 : 0
+    totalHours += duration
+    days.add(new Date(r.startTime).toDateString())
+  })
+  
+  const payType = worker.payType || 'hourly'
+  const rate = worker.rate || worker.hourlyRate || getSettings().defaultHourlyRate || 10
+  const amount = payType === 'daily' ? days.size * rate : totalHours * rate
+  
+  // 创建结算记录
+  const settlementData = {
+    id: `s${Date.now()}`,
+    workerId,
+    workerName: worker.name,
+    startDate,
+    endDate,
+    hours: totalHours,
+    amount,
+    payType,
+    rate,
+    note: note || '',
+    createdAt: Date.now()
+  }
+  
+  const settlement = db.createSettlement(settlementData)
+  res.json(settlement)
+})
+
+// 撤销结算
+app.delete('/api/settlements/:id', requireAuth, (req, res) => {
+  db.deleteSettlement(req.params.id)
+  res.json({ success: true })
+})
+
 // ============ 高危操作（需要认证 + 确认）============
 
 // Export - 需要认证
@@ -239,8 +344,12 @@ app.post('/api/mock', requireAuth, (req, res) => {
   res.json({ success: true })
 })
 
-// 前端路由回退
-app.get('*', (req, res) => {
+// 前端路由回退（排除静态文件）
+app.get('/*', (req, res, next) => {
+  // 如果请求的是静态文件（有扩展名），跳过
+  if (req.path.match(/\.\w+$/)) {
+    return next()
+  }
   res.sendFile(path.join(__dirname, '../timeclock-react/dist/index.html'))
 })
 

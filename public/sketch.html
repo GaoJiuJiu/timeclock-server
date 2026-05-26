@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>结算功能原型 - 方案A</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, "Segoe UI", sans-serif; background: #f5f5f7; }
+    .settled { background: #d4edda; color: #155724; }
+    .unsettled { background: #fff3cd; color: #856404; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; }
+    .modal-overlay.show { display: flex; }
+  </style>
+</head>
+<body class="p-4 max-w-md mx-auto">
+  
+  <!-- 页面标题 -->
+  <header class="text-center py-4 border-b bg-white rounded-t-xl">
+    <h1 class="text-xl font-semibold">工资结算</h1>
+  </header>
+
+  <!-- 未结汇总 -->
+  <section class="bg-white p-4 mt-2 rounded-xl">
+    <h2 class="text-sm font-medium text-gray-500 mb-3">待结算汇总</h2>
+    <div class="space-y-3">
+      <!-- 工人卡片 -->
+      <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-pink-200 flex items-center justify-center font-medium">艳</div>
+          <div>
+            <div class="font-medium">艳梅</div>
+            <div class="text-xs text-gray-500">3天未结 · 19.5h</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-semibold text-orange-600">¥487.5</div>
+          <button onclick="showSettleModal()" class="text-xs text-blue-600 mt-1">结算 →</button>
+        </div>
+      </div>
+      
+      <div class="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-blue-200 flex items-center justify-center font-medium">张</div>
+          <div>
+            <div class="font-medium">张三</div>
+            <div class="text-xs text-gray-500">2天未结 · 12h</div>
+          </div>
+        </div>
+        <div class="text-right">
+          <div class="text-lg font-semibold text-orange-600">¥240</div>
+          <button class="text-xs text-blue-600 mt-1">结算 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 未结明细（按天） -->
+  <section class="bg-white p-4 mt-2 rounded-xl">
+    <h2 class="text-sm font-medium text-gray-500 mb-3">艳梅 · 未结明细</h2>
+    
+    <!-- 每天一条 -->
+    <div class="space-y-2">
+      <div class="p-3 rounded-lg border unsettled">
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="font-medium">5月26日 周一</div>
+            <div class="text-xs text-gray-600 mt-1">07:30-12:00 剥辣条 · 16:00-18:00 包装</div>
+          </div>
+          <div class="text-right">
+            <div class="font-medium">6.5h</div>
+            <div class="text-sm">¥162.5</div>
+          </div>
+        </div>
+        <div class="mt-2 flex justify-end">
+          <button onclick="showDayModal()" class="text-xs px-3 py-1 bg-orange-500 text-white rounded">结算此天</button>
+        </div>
+      </div>
+      
+      <div class="p-3 rounded-lg border unsettled">
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="font-medium">5月27日 周二</div>
+            <div class="text-xs text-gray-600 mt-1">08:00-17:00 打料</div>
+          </div>
+          <div class="text-right">
+            <div class="font-medium">9h</div>
+            <div class="text-sm">¥225</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="p-3 rounded-lg border settled">
+        <div class="flex justify-between items-center">
+          <div>
+            <div class="font-medium">5月25日 周日</div>
+            <div class="text-xs text-gray-600 mt-1">✓ 已结 · 5月25日 18:30</div>
+          </div>
+          <div class="text-right">
+            <div class="font-medium">4h</div>
+            <div class="text-sm">¥100</div>
+          </div>
+        </div>
+        <div class="mt-2 flex justify-between">
+          <span class="text-xs text-gray-500">备注：微信转账</span>
+          <button class="text-xs text-blue-600">查看单据</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 结算历史入口 -->
+  <section class="bg-white p-4 mt-2 rounded-xl">
+    <button onclick="showHistory()" class="w-full py-3 text-center text-blue-600 font-medium">
+      查看全部结算记录 →
+    </button>
+  </section>
+
+  <!-- 结算弹窗 -->
+  <div id="settleModal" class="modal-overlay">
+    <div class="bg-white rounded-xl p-5 w-full max-w-sm mx-4">
+      <h3 class="text-lg font-semibold mb-4">结算艳梅的工资</h3>
+      
+      <!-- 选择时间区间 -->
+      <div class="space-y-3 mb-4">
+        <div>
+          <label class="text-sm text-gray-500">开始日期</label>
+          <input type="date" class="w-full p-2 border rounded-lg mt-1" value="2026-05-25">
+        </div>
+        <div>
+          <label class="text-sm text-gray-500">结束日期</label>
+          <input type="date" class="w-full p-2 border rounded-lg mt-1" value="2026-05-27">
+        </div>
+      </div>
+      
+      <!-- 预览结算内容 -->
+      <div class="bg-gray-50 p-3 rounded-lg mb-4">
+        <div class="text-sm text-gray-500 mb-2">将结算以下3天：</div>
+        <div class="space-y-1 text-sm">
+          <div class="flex justify-between"><span>5月25日 4h</span><span>¥100</span></div>
+          <div class="flex justify-between"><span>5月26日 6.5h</span><span>¥162.5</span></div>
+          <div class="flex justify-between"><span>5月27日 9h</span><span>¥225</span></div>
+          <div class="border-t pt-1 mt-1 font-semibold flex justify-between">
+            <span>合计 19.5h</span>
+            <span class="text-orange-600">¥487.5</span>
+          </div>
+        </div>
+      </div>
+      
+      <!-- 备注 -->
+      <div class="mb-4">
+        <label class="text-sm text-gray-500">结算备注</label>
+        <input type="text" class="w-full p-2 border rounded-lg mt-1" placeholder="如：微信转账、现金">
+      </div>
+      
+      <div class="flex gap-3">
+        <button onclick="closeModal()" class="flex-1 py-2 border rounded-lg">取消</button>
+        <button onclick="confirmSettle()" class="flex-1 py-2 bg-green-500 text-white rounded-lg">确认结算</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结算单据弹窗 -->
+  <div id="receiptModal" class="modal-overlay">
+    <div class="bg-white rounded-xl p-5 w-full max-w-sm mx-4 text-center">
+      <h3 class="text-lg font-semibold mb-2">结算成功 ✓</h3>
+      
+      <!-- 单据内容 -->
+      <div class="bg-gray-50 p-4 rounded-lg text-left font-mono text-sm mt-4" id="receipt">
+━━━━━━━━━━━━━━━━━━━━
+      天天幸运
+     工资结算单
+━━━━━━━━━━━━━━━━━━━━
+工人：艳梅
+周期：5月25日 - 5月27日
+━━━━━━━━━━━━━━━━━━━━
+5月25日 周日
+  07:30-11:30 剥辣条  4h  ¥100
+5月26日 周一
+  07:30-12:00 剥辣条  4.5h
+  16:00-18:00 包装    2h
+  小计：6.5h ¥162.5
+5月27日 周二
+  08:00-17:00 打料    9h  ¥225
+━━━━━━━━━━━━━━━━━━━━
+合计工时：19.5h
+时薪：¥25/h
+━━━━━━━━━━━━━━━━━━━━
+应发工资：¥487.5
+━━━━━━━━━━━━━━━━━━━━
+结算时间：2026-05-27 20:30
+备注：微信转账
+━━━━━━━━━━━━━━━━━━━━
+      </div>
+      
+      <div class="flex gap-3 mt-4">
+        <button onclick="copyReceipt()" class="flex-1 py-2 border rounded-lg">复制单据</button>
+        <button onclick="closeModal()" class="flex-1 py-2 bg-blue-500 text-white rounded-lg">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 结算历史弹窗 -->
+  <div id="historyModal" class="modal-overlay">
+    <div class="bg-white rounded-xl p-5 w-full max-w-sm mx-4">
+      <h3 class="text-lg font-semibold mb-4">结算历史</h3>
+      
+      <div class="space-y-3">
+        <div class="p-3 bg-gray-50 rounded-lg">
+          <div class="flex justify-between">
+            <div>
+              <div class="font-medium">艳梅</div>
+              <div class="text-xs text-gray-500">5月25日 - 5月27日</div>
+            </div>
+            <div class="text-right">
+              <div class="font-medium">¥487.5</div>
+              <div class="text-xs text-gray-500">5月27日结算</div>
+            </div>
+          </div>
+          <div class="mt-2 flex justify-between">
+            <span class="text-xs text-gray-400">微信转账</span>
+            <button onclick="showReceiptDetail()" class="text-xs text-blue-600">查看单据</button>
+          </div>
+        </div>
+        
+        <div class="p-3 bg-gray-50 rounded-lg">
+          <div class="flex justify-between">
+            <div>
+              <div class="font-medium">张三</div>
+              <div class="text-xs text-gray-500">5月20日 - 5月22日</div>
+            </div>
+            <div class="text-right">
+              <div class="font-medium">¥300</div>
+              <div class="text-xs text-gray-500">5月22日结算</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <button onclick="closeModal()" class="w-full py-2 border rounded-lg mt-4">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    function showSettleModal() {
+      document.getElementById('settleModal').classList.add('show');
+    }
+    function showDayModal() {
+      document.getElementById('settleModal').classList.add('show');
+    }
+    function showHistory() {
+      document.getElementById('historyModal').classList.add('show');
+    }
+    function closeModal() {
+      document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
+    }
+    function confirmSettle() {
+      document.getElementById('settleModal').classList.remove('show');
+      document.getElementById('receiptModal').classList.add('show');
+    }
+    function copyReceipt() {
+      const text = document.getElementById('receipt').innerText;
+      navigator.clipboard.writeText(text);
+      alert('已复制到剪贴板');
+    }
+    function showReceiptDetail() {
+      document.getElementById('historyModal').classList.remove('show');
+      document.getElementById('receiptModal').classList.add('show');
+    }
+  </script>
+</body>
+</html>
