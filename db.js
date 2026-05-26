@@ -40,7 +40,7 @@ const defaultContents = ['剥辣条', '打料', '晾晒', '包装', '搬运']
 const insertContent = db.prepare('INSERT OR IGNORE INTO contents (content) VALUES (?)')
 defaultContents.forEach(c => insertContent.run(c))
 
-db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('defaultHourlyRate', '25')").run()
+db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('defaultHourlyRate', '10')").run()
 
 // Workers
 function getWorkers() {
