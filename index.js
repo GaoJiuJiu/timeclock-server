@@ -345,7 +345,7 @@ app.post('/api/mock', requireAuth, (req, res) => {
 })
 
 // 前端路由回退（排除静态文件）
-app.get('/*', (req, res, next) => {
+app.get('*', (req, res, next) => {
   // 如果请求的是静态文件（有扩展名），跳过
   if (req.path.match(/\.\w+$/)) {
     return next()
