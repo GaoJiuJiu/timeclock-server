@@ -167,7 +167,9 @@ app.get('/api/settlements/unsettled/:workerId', (req, res) => {
   // 按日期分组
   const grouped = {}
   records.forEach(r => {
-    const date = new Date(r.startTime).toLocaleDateString('zh-CA') // YYYY-MM-DD
+    // 使用本地日期，格式化为 YYYY-MM-DD
+    const d = new Date(r.startTime)
+    const date = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
     if (!grouped[date]) {
       grouped[date] = { date, records: [], hours: 0 }
     }
