@@ -8,7 +8,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS workers (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
-    hourlyRate INTEGER DEFAULT 25,
+    payType TEXT DEFAULT 'hourly',
+    rate REAL DEFAULT 25,
     phone TEXT,
     createdAt INTEGER
   );
@@ -48,10 +49,10 @@ function getWorkers() {
 
 function saveWorker(worker) {
   const stmt = db.prepare(`
-    INSERT INTO workers (id, name, hourlyRate, phone, createdAt)
-    VALUES (@id, @name, @hourlyRate, @phone, @createdAt)
+    INSERT INTO workers (id, name, payType, rate, phone, createdAt)
+    VALUES (@id, @name, @payType, @rate, @phone, @createdAt)
     ON CONFLICT(id) DO UPDATE SET
-      name = @name, hourlyRate = @hourlyRate, phone = @phone
+      name = @name, payType = @payType, rate = @rate, phone = @phone
   `)
   stmt.run(worker)
 }
