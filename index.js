@@ -132,6 +132,33 @@ app.delete('/api/workers/:id', requireAuth, (req, res) => {
 
 // Records 写入
 app.post('/api/records', requireAuth, (req, res) => {
+  const { workerId, startTime, endTime } = req.body
+  
+  // 校验：检查时间段是否与现有记录交叉
+  if (startTime && endTime) {
+    const existingRecords = db.getRecords({ workerId })
+    
+    // 只检查同一天的记录
+    const sameDayRecords = existingRecords.filter(r => {
+      const existingDate = new Date(r.startTime).toDateString()
+      const newDate = new Date(startTime).toDateString()
+      return existingDate === newDate && r.endTime
+    })
+    
+    // 检查时间交叉：两个时间段交叉的条件是 A.start < B.end AND A.end > B.start
+    const conflict = sameDayRecords.find(r => {
+      return startTime < r.endTime && endTime > r.startTime
+    })
+    
+    if (conflict) {
+      const conflictStart = new Date(conflict.startTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      const conflictEnd = new Date(conflict.endTime).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+      return res.status(400).json({ 
+        error: `时间段与现有记录冲突（${conflictStart}-${conflictEnd}）` 
+      })
+    }
+  }
+  
   db.addRecord(req.body)
   res.json({ success: true })
 })
